@@ -1,6 +1,6 @@
 import { state, el } from './state.js';
 import { setStatus, handleResize } from './ui.js';
-import { storageGet, loadFolders, loadNotes } from './storage.js';
+import { initStorage, storageGet, loadFolders, loadNotes } from './storage.js';
 import { initTheme } from './theme.js';
 import { initAutoSave } from './notes.js';
 import { renderFolders } from './render-folders.js';
@@ -15,6 +15,7 @@ initEvents();
 
 // ---------- INIT ----------
 (async function init(){
+  await initStorage();
   await initTheme();
   await initAutoSave();
 

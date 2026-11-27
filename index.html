@@ -183,37 +183,6 @@
 
         <div class="toolbar-group">
           <button class="btn btn-save" id="saveBtn" type="button">💾 Guardar nota</button>
-
-          <div class="export-dropdown" id="exportDropdown">
-            <button class="btn btn-export" id="exportMenuBtn" type="button" title="Exportar nota individual (TXT, Markdown o PDF)">
-              📥 Exportar ▾
-            </button>
-            <div class="export-menu" id="exportMenu">
-              <div class="export-menu-header">Exportar nota</div>
-              <button class="export-menu-item" id="exportTxtBtn" type="button">
-                <span class="export-icon">📄</span>
-                <div class="export-item-text">
-                  <strong>Texto plano (.txt)</strong>
-                  <small>Descargar como archivo de texto</small>
-                </div>
-              </button>
-              <button class="export-menu-item" id="exportMdBtn" type="button">
-                <span class="export-icon">📝</span>
-                <div class="export-item-text">
-                  <strong>Markdown (.md)</strong>
-                  <small>Formato con título y metadatos</small>
-                </div>
-              </button>
-              <button class="export-menu-item" id="exportPdfBtn" type="button">
-                <span class="export-icon">🖨️</span>
-                <div class="export-item-text">
-                  <strong>Imprimir / Guardar como PDF</strong>
-                  <small>Documento limpio listo para PDF</small>
-                </div>
-              </button>
-            </div>
-          </div>
-
           <button class="btn btn-clear" id="clearBtn" type="button" title="Vaciar el editor">🧹 Borrar</button>
         </div>
 
@@ -378,6 +347,34 @@
             <input type="checkbox" id="autoSaveCheckbox" checked>
             <span class="settings-switch-slider"></span>
           </label>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h5 class="settings-section-title">📥 Exportar Nota Actual</h5>
+        <p class="settings-section-desc">Descarga o imprime la nota activa que tienes en el editor en el formato que prefieras.</p>
+        <div class="settings-backup-actions">
+          <button class="settings-backup-btn" id="exportTxtBtn" type="button">
+            <span class="settings-backup-icon">📄</span>
+            <div class="settings-backup-info">
+              <strong>Texto plano (.txt)</strong>
+              <small>Descargar como archivo de texto simple</small>
+            </div>
+          </button>
+          <button class="settings-backup-btn" id="exportMdBtn" type="button">
+            <span class="settings-backup-icon">📝</span>
+            <div class="settings-backup-info">
+              <strong>Markdown (.md)</strong>
+              <small>Documento formateado con título, fecha y metadatos</small>
+            </div>
+          </button>
+          <button class="settings-backup-btn" id="exportPdfBtn" type="button">
+            <span class="settings-backup-icon">🖨️</span>
+            <div class="settings-backup-info">
+              <strong>Imprimir / Guardar como PDF</strong>
+              <small>Documento limpio con diseño editorial listo para PDF</small>
+            </div>
+          </button>
         </div>
       </div>
 

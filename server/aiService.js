@@ -119,8 +119,8 @@ export async function processNoteWithAI(action, text, { client, retryBaseDelay =
   let response = null;
   let lastError = null;
 
-  // Timeout por petición para evitar que una llamada colgada bloquee el servidor
-  const callWithTimeout = (promise, ms = 8000) => {
+  // Timeout por petición para evitar que una llamada colgada bloquee el servidor (2200ms máx)
+  const callWithTimeout = (promise, ms = client ? 8000 : 2200) => {
     let timer;
     const timeoutPromise = new Promise((_, reject) => {
       timer = setTimeout(() => reject(new Error(`Timeout de ${ms}ms superado en llamada a Gemini`)), ms);
@@ -133,14 +133,13 @@ export async function processNoteWithAI(action, text, { client, retryBaseDelay =
   const candidateModels = client
     ? [configuredModel || 'gemini-3.8-flash']
     : [
-        configuredModel && configuredModel !== 'gemini-3.8-flash' ? configuredModel : 'gemini-3.1-flash-lite',
-        'gemini-3.1-flash-lite',
+        configuredModel || 'gemini-flash-latest',
         'gemini-3.8-flash'
       ].filter((m, idx, arr) => m && arr.indexOf(m) === idx);
 
   modelLoop:
   for (const modelName of candidateModels) {
-    const maxAttempts = client ? 3 : 2;
+    const maxAttempts = client ? 3 : 1;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
         const generatePromise = ai.models.generateContent({
@@ -153,7 +152,7 @@ export async function processNoteWithAI(action, text, { client, retryBaseDelay =
         });
 
         // Solo aplicamos timeout en llamadas reales sin cliente simulado
-        response = client ? await generatePromise : await callWithTimeout(generatePromise, 8500);
+        response = client ? await generatePromise : await callWithTimeout(generatePromise, 2200);
 
         if (response && response.text) {
           lastError = null;

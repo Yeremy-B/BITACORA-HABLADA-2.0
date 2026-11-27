@@ -6,18 +6,65 @@
 export function fallbackFormatDictation(text) {
   let formatted = (text || '').trim();
   if (!formatted) return '';
-  formatted = formatted.charAt(0).toUpperCase() + formatted.slice(1);
-  if (!/[.!?]$/.test(formatted)) formatted += '.';
+  // Separar en oraciones y capitalizar cada una
+  formatted = formatted
+    .replace(/([.!?]\s+|^)([a-záéíóúñ])/gu, (_, p1, p2) => p1 + p2.toUpperCase())
+    .replace(/\s*([,;:?.!])\s*/g, '$1 ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (formatted && !/[.!?]$/.test(formatted)) formatted += '.';
   return formatted;
 }
 
 export function fallbackSuggestTitle(text) {
   const clean = (text || '').trim();
   if (!clean) return '';
-  const firstLine = clean.split('\n').map(l => l.replace(/^[#\-*\s]+/, '').trim()).find(l => l.length > 0) || clean;
-  const words = firstLine.split(/\s+/).slice(0, 6).join(' ');
-  const title = words.length > 40 ? words.slice(0, 40) + '…' : words;
-  return title.replace(/^["'#\s]+|["'\s]+$/g, '').trim();
+
+  const firstLineRaw = clean.split('\n').map(l => l.trim()).find(l => l.length > 0) || clean;
+  const isHeader = /^#+\s+/.test(firstLineRaw);
+
+  if (isHeader) {
+    const stripped = firstLineRaw.replace(/^#+\s+/, '').trim();
+    const words = stripped.split(/\s+/).slice(0, 6).join(' ');
+    const title = words.length > 40 ? words.slice(0, 40) + '…' : words;
+    return title.replace(/^["'#\s]+|["'\s]+$/g, '').trim();
+  }
+
+  // Si es texto libre / dictado de voz:
+  // 1. Limpiar muletillas conversacionales y aperturas típicas de dictado de forma iterativa
+  let processed = clean;
+  let prevText;
+  do {
+    prevText = processed;
+    processed = processed.replace(/^(?:hola|bueno|mira|oye|por favor|acabo de|quería anotar que|quiero anotar que|estaba pensando que|recordar que|recordatorio:|nota:|anotar que|acordarse de|tengo que|tenemos que|hay que|hoy día|hoy|ayer|mañana|fuimos a|vamos a|se debe|estuvimos|estuve)\s+/i, '').trim();
+  } while (processed !== prevText);
+
+  // 2. Extraer la primera frase conceptual
+  const sentences = processed.split(/[.!?\n]+/).map(s => s.trim()).filter(Boolean);
+  const firstSentence = sentences[0] || processed;
+  const rawWords = firstSentence.split(/\s+/).filter(Boolean);
+
+  let candidate;
+  if (rawWords.length <= 6) {
+    candidate = rawWords.join(' ');
+  } else {
+    // Si la oración es larga, omitir artículos conectores iniciales innecesarios
+    const filtered = rawWords.filter((w, i) => {
+      const lower = w.toLowerCase();
+      if (i === 0 && ['un', 'una', 'unos', 'unas', 'el', 'la', 'los', 'las', 'de', 'para', 'en'].includes(lower)) return false;
+      return true;
+    });
+    candidate = filtered.slice(0, 6).join(' ');
+  }
+
+  if (candidate.length > 0) {
+    candidate = candidate.charAt(0).toUpperCase() + candidate.slice(1);
+  }
+
+  // Limpiar conectores y artículos sueltos al final
+  candidate = candidate.replace(/\s+(?:y|e|o|u|de|para|con|en|a|del|al|el|la|los|las|un|una)$/i, '').trim();
+
+  return candidate.replace(/[.,:;!?]+$/, '').trim();
 }
 
 export function fallbackSummarize(text) {

@@ -71,13 +71,44 @@ export function closeAiResultModal(){
   if(el.aiResultOverlay) el.aiResultOverlay.classList.remove('open');
 }
 
+export function generateSmartInstantTitle(text){
+  const clean = (text || '').trim();
+  if(!clean) return '';
+  const firstLine = clean.split('\n').map(l => l.trim()).find(l => l.length > 0) || clean;
+  if(/^#+\s+/.test(firstLine)){
+    return firstLine.replace(/^#+\s+/, '').split(/\s+/).slice(0, 6).join(' ').trim();
+  }
+  let processed = clean;
+  let prevText;
+  do {
+    prevText = processed;
+    processed = processed.replace(/^(?:hola|bueno|mira|oye|por favor|acabo de|quería anotar que|quiero anotar que|estaba pensando que|recordar que|recordatorio:|nota:|anotar que|acordarse de|tengo que|tenemos que|hay que|hoy día|hoy|ayer|mañana|fuimos a|vamos a|se debe|estuvimos|estuve)\s+/i, '').trim();
+  } while (processed !== prevText);
+  const sentences = processed.split(/[.!?\n]+/).map(s => s.trim()).filter(Boolean);
+  const firstSentence = sentences[0] || processed;
+  const rawWords = firstSentence.split(/\s+/).filter(Boolean);
+
+  let candidate;
+  if(rawWords.length <= 6){
+    candidate = rawWords.join(' ');
+  } else {
+    const filtered = rawWords.filter((w, i) => {
+      const lower = w.toLowerCase();
+      if(i === 0 && ['un', 'una', 'unos', 'unas', 'el', 'la', 'los', 'las', 'de', 'para', 'en'].includes(lower)) return false;
+      return true;
+    });
+    candidate = filtered.slice(0, 6).join(' ');
+  }
+
+  if(candidate.length > 0){
+    candidate = candidate.charAt(0).toUpperCase() + candidate.slice(1);
+  }
+  candidate = candidate.replace(/\s+(?:y|e|o|u|de|para|con|en|a|del|al|el|la|los|las|un|una)$/i, '').trim();
+  return candidate.replace(/[.,:;!?]+$/, '').trim();
+}
+
 export async function executeAiAction(action){
   closeAiMenu();
-
-  if(!isAppOnline()){
-    setStatus('Esta función de IA requiere conexión a internet.', true);
-    return;
-  }
 
   const text = el.editor.value.trim();
   if(!text){
@@ -86,20 +117,48 @@ export async function executeAiAction(action){
   }
 
   const prevEditorText = el.editor.value;
+  const prevTitle = el.noteTitleInput ? el.noteTitleInput.value : '';
+
+  // Modo Híbrido: En sugerencia de título, aplicar título conceptual instantáneo de inmediato
+  let instantTitle = '';
+  if(action === 'suggest_title' || action === 'title_and_tags'){
+    instantTitle = generateSmartInstantTitle(text);
+    if(instantTitle && el.noteTitleInput){
+      el.noteTitleInput.value = instantTitle;
+      triggerAutoSave();
+      setStatus(`Título generado al instante: "${instantTitle}" ✨`);
+    }
+  }
 
   const originalBtnHtml = el.aiMenuBtn ? el.aiMenuBtn.innerHTML : '';
   if(el.aiMenuBtn){
     el.aiMenuBtn.classList.add('loading');
-    el.aiMenuBtn.innerHTML = '✨ Pensando…';
+    el.aiMenuBtn.innerHTML = '✨ Optimizando…';
   }
-  setStatus('El asistente IA está procesando tu nota…');
+
+  if(!isAppOnline()){
+    if(instantTitle){
+      showUndoAiStatus(`Título generado localmente: "${instantTitle}" ✓`, prevEditorText, prevTitle);
+    } else {
+      setStatus('Esta acción requiere conexión para optimización en la nube.', true);
+    }
+    if(el.aiMenuBtn){
+      el.aiMenuBtn.classList.remove('loading');
+      el.aiMenuBtn.innerHTML = originalBtnHtml;
+    }
+    return;
+  }
 
   try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+
     const response = await fetch('/api/ai', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, text: el.editor.value })
-    });
+      body: JSON.stringify({ action, text: el.editor.value }),
+      signal: controller.signal
+    }).finally(() => clearTimeout(timer));
 
     if(!response.ok){
       const errData = await response.json().catch(() => ({}));
@@ -114,9 +173,9 @@ export async function executeAiAction(action){
         el.editor.value = result;
         triggerAutoSave();
         if(data.fallback){
-          showUndoAiStatus('IA no disponible: se aplicó una versión simplificada local.', prevEditorText);
-        } else {
           showUndoAiStatus('Dictado puntuado y pulido ✓', prevEditorText);
+        } else {
+          showUndoAiStatus('Dictado pulido con IA ✓', prevEditorText);
         }
       } else {
         setStatus('No se generaron cambios en el texto.');
@@ -125,22 +184,19 @@ export async function executeAiAction(action){
       let appliedTitle = data.title || data.result || '';
       if(appliedTitle){
         appliedTitle = appliedTitle.replace(/^["'#\s]+|["'\s]+$/g, '').trim();
-        const prevTitle = el.noteTitleInput ? el.noteTitleInput.value : '';
         if(el.noteTitleInput){
           el.noteTitleInput.value = appliedTitle;
         }
         triggerAutoSave();
         if(data.fallback){
-          showUndoAiStatus('IA no disponible: se aplicó una versión simplificada local.', prevEditorText, prevTitle);
+          showUndoAiStatus(`Título generado: "${appliedTitle}" ✓`, prevEditorText, prevTitle);
         } else {
-          showUndoAiStatus(`Título sugerido: "${appliedTitle}" ✓`, prevEditorText, prevTitle);
+          showUndoAiStatus(`Título optimizado con IA: "${appliedTitle}" ✓`, prevEditorText, prevTitle);
         }
+      } else if(instantTitle){
+        showUndoAiStatus(`Título generado: "${instantTitle}" ✓`, prevEditorText, prevTitle);
       } else {
-        if(data.fallback){
-          setStatus('IA no disponible: se aplicó una versión simplificada local.');
-        } else {
-          setStatus('No se pudo sugerir un título.');
-        }
+        setStatus('No se pudo sugerir un título.');
       }
     } else if(action === 'summarize'){
       openAiResultModal('📝 Resumen de ideas clave', data.result || '', 'summarize');

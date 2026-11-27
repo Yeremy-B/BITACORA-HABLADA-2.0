@@ -2796,3 +2796,36 @@ body.dark-mode .folder-action-btn:hover {
     text-align: center;
   }
 }
+
+/* Indicador de almacenamiento persistente en configuración */
+.storage-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-dark);
+}
+.storage-shield-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--teal);
+  background: rgba(47,107,99,0.1);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-weight: 500;
+  margin-top: 4px;
+  border: 1px solid rgba(47,107,99,0.2);
+}
+.storage-shield-badge.protected {
+  background: rgba(16,185,129,0.14);
+  color: #059669;
+  border: 1px solid rgba(16,185,129,0.3);
+}
+body.dark-mode .storage-shield-badge.protected {
+  background: rgba(16,185,129,0.2);
+  color: #34D399;
+  border-color: rgba(16,185,129,0.4);
+}
+

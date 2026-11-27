@@ -292,7 +292,7 @@ export function initEvents(){
     });
   }
 
-  // Menú desplegable de Exportación en la barra de herramientas del editor
+  // Exportación de la nota actual desde el modal de Configuración
   function getCurrentEditorNoteObject(){
     const text = el.editor.value.trim();
     const title = el.noteTitleInput ? el.noteTitleInput.value.trim() : '';
@@ -305,64 +305,38 @@ export function initEvents(){
     };
   }
 
-  function toggleExportMenu(){
-    if(!el.exportMenu) return;
-    const isOpen = el.exportMenu.classList.contains('open');
-    if(isOpen){
-      closeExportMenu();
-    } else {
-      el.exportMenu.classList.add('open');
-      document.addEventListener('click', handleOutsideExportClick);
-    }
-  }
-
-  function closeExportMenu(){
-    if(!el.exportMenu) return;
-    el.exportMenu.classList.remove('open');
-    document.removeEventListener('click', handleOutsideExportClick);
-  }
-
-  function handleOutsideExportClick(e){
-    if(el.exportDropdown && !el.exportDropdown.contains(e.target)){
-      closeExportMenu();
-    }
-  }
-
-  if(el.exportMenuBtn){
-    el.exportMenuBtn.addEventListener('click', toggleExportMenu);
-  }
   if(el.exportTxtBtn){
     el.exportTxtBtn.addEventListener('click', () => {
-      closeExportMenu();
       const note = getCurrentEditorNoteObject();
       if(!note.text && !note.title){
-        setStatus('Escribe algo en la nota antes de exportarla.', true);
+        setStatus('Escribe o abre una nota en el editor antes de exportarla.', true);
         return;
       }
+      closeSettingsModal();
       exportAsTxt(note, note.folderName);
       setStatus('Nota descargada como .txt ✓');
     });
   }
   if(el.exportMdBtn){
     el.exportMdBtn.addEventListener('click', () => {
-      closeExportMenu();
       const note = getCurrentEditorNoteObject();
       if(!note.text && !note.title){
-        setStatus('Escribe algo en la nota antes de exportarla.', true);
+        setStatus('Escribe o abre una nota en el editor antes de exportarla.', true);
         return;
       }
+      closeSettingsModal();
       exportAsMarkdown(note, note.folderName);
       setStatus('Nota descargada como .md (Markdown) ✓');
     });
   }
   if(el.exportPdfBtn){
     el.exportPdfBtn.addEventListener('click', () => {
-      closeExportMenu();
       const note = getCurrentEditorNoteObject();
       if(!note.text && !note.title){
-        setStatus('Escribe algo en la nota antes de imprimirla o guardarla en PDF.', true);
+        setStatus('Escribe o abre una nota en el editor antes de imprimirla o guardarla en PDF.', true);
         return;
       }
+      closeSettingsModal();
       printNoteToPdf(note, note.folderName);
     });
   }
