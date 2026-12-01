@@ -44,13 +44,14 @@ Integrado directamente en el editor y respaldado por un backend seguro con `@goo
 ### 📲 Compartir en WhatsApp
 - Comparte el título y contenido de cualquier nota directamente en un chat o contacto de WhatsApp con un solo clic, tanto desde el editor como desde la vista previa y la configuración.
 
-### 📦 Copia de Seguridad y Respaldo
-- **Ubicación centralizada**: Integrada dentro del panel de **⚙️ Configuración** para mantener la barra lateral limpia y enfocada.
+### 📦 Exportación, Copia de Seguridad y Respaldo
+- **Ubicación centralizada**: Tanto la **exportación individual de notas (TXT, Markdown `.md` y PDF)** como la copia de seguridad están integradas dentro del panel de **⚙️ Configuración** para mantener el editor limpio y enfocado.
+- **Exportar nota actual (TXT, MD, PDF)**: Descarga la nota activa en texto plano (`.txt`), Markdown (`.md`) o imprímela / guárdala como documento PDF desde **⚙️ Configuración**.
 - **Exportar respaldo (.json)**: Guarda todas tus carpetas y notas en un archivo seguro en tu dispositivo.
 - **Importar respaldo (.json)**: Restaura tus notas y carpetas previas sin perder la información existente.
 
 ### 💾 Guardado Automático (Autosave)
-- Guardado instantáneo con *debounce* en `localStorage`.
+- Guardado instantáneo con *debounce* en **IndexedDB** (con respaldo automático en `localStorage` y almacenamiento persistente).
 - Opción de activar o desactivar el guardado automático según tus preferencias desde Configuración.
 
 ### 📱 PWA & Modo Offline
@@ -81,7 +82,8 @@ bitacora-hablada/
 │   ├── state.js                                     # Estado global reactivo, elementos DOM y caché de notas
 │   ├── utils.js                                     # Utilidades puras (generación de IDs, formateo de fechas, paleta, escape)
 │   ├── ui.js                                        # Interfaz (menú móvil, modales de confirmación, toasts y compartir WhatsApp)
-│   ├── storage.js                                   # Persistencia Local-First con localStorage y cálculo de cuota
+│   ├── storage.js                                   # Persistencia Local-First con IndexedDB, respaldo en localStorage y cálculo de cuota
+│   ├── tasks.js                                     # Tareas interactivas con casillas [ ] / [x] y estadísticas de progreso
 │   ├── theme.js                                     # Gestión y alternancia de temas claro/oscuro
 │   ├── tts.js                                       # Síntesis de voz (Text-to-Speech), selección de voces y keep-alive
 │   ├── dictation.js                                 # Dictado por voz (Speech-to-Text) con motor anti-duplicación móvil
@@ -89,6 +91,7 @@ bitacora-hablada/
 │   ├── translator.js                                # Traductor de idiomas multilingüe para el editor de notas
 │   ├── trash.js                                     # Papelera de reciclaje (eliminación lógica, restauración y purga)
 │   ├── backup.js                                    # Exportación e importación de respaldos JSON
+│   ├── export.js                                    # Exportación de notas individuales (TXT, MD, PDF) desde Configuración
 │   ├── undo.js                                      # Vaciado del editor con deshacer (undo) y reversión de cambios de IA
 │   ├── render-folders.js                            # Renderizado de carpetas y flyout de vista previa flotante
 │   ├── render-notes.js                              # Renderizado de notas, métricas de lectura y vista previa rápida
@@ -108,6 +111,7 @@ bitacora-hablada/
 ├── tests/
 │   ├── aiService.test.js        # Pruebas unitarias de los fallbacks locales
 │   ├── aiService.client.test.js # Pruebas unitarias del cliente de IA, reintentos y centinela
+│   ├── tasks.test.js            # Pruebas unitarias del módulo de tareas interactivas
 │   └── validate.test.js         # Pruebas unitarias de validación y límites de /api/ai
 ├── .env.example            # Plantilla de variables de entorno (GEMINI_API_KEY, GEMINI_MODEL, TRUST_PROXY)
 ├── eslint.config.js        # Configuración de ESLint (flat config)
@@ -198,10 +202,10 @@ El servidor quedará disponible en `http://localhost:3000` con soporte completo 
 
 ## 🔒 Privacidad y Almacenamiento Local
 
-- **Tus datos te pertenecen**: Todas las notas y carpetas se guardan exclusivamente en el almacenamiento local de tu navegador (`localStorage`).
+- **Tus datos te pertenecen**: Todas las notas y carpetas se guardan exclusivamente en tu dispositivo usando **IndexedDB** (`BitacoraHabladaDB`, con solicitud de almacenamiento persistente) y respaldo automático en `localStorage`.
 - **Sin rastreo ni cuentas obligatorias**: La app funciona de forma privada y autónoma sin necesidad de registrar un usuario.
 - **Tipografías externas**: Las fuentes tipográficas (*Fraunces*, *Inter* e *IBM Plex Mono*) se descargan desde la CDN pública de Google Fonts (`fonts.googleapis.com` y `fonts.gstatic.com`).
-- **Uso de IA transparente**: El texto de las notas solo se envía al servidor cuando presionas explícitamente una de las acciones del botón **✨ Asistente IA**. Si la IA no está disponible o falla, la app aplica automáticamente una versión simplificada local sin interrumpir tu experiencia.
+- **Uso de IA transparente**: El texto de las notas solo se envía al servidor cuando presionas explícitamente una de las acciones del botón **✨ Asistente IA** o **🌐 Traducir**. Si la IA no está disponible o falla, la app aplica automáticamente una versión simplificada local sin interrumpir tu experiencia.
 
 ---
 

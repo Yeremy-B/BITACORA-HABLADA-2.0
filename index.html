@@ -177,6 +177,7 @@
               </div>
             </div>
           </div>
+          <button class="btn btn-translate" id="translateBtn" type="button" title="Traducir nota a otro idioma (requiere internet)">🌐 Traducir</button>
         </div>
 
         <div class="toolbar-divider"></div>
@@ -430,6 +431,42 @@
       <button class="btn btn-primary" id="aiResultAppendBtn" type="button">➕ Añadir al final</button>
       <button class="btn btn-save" id="aiResultReplaceBtn" type="button">🔄 Reemplazar nota</button>
       <button class="btn btn-cancel" id="aiResultCloseBtn" type="button">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="translateOverlay">
+  <div class="modal-box translate-modal-box">
+    <div class="ai-result-header">
+      <h4>🌐 Traducir nota</h4>
+      <button class="sidebar-close-btn" id="translateCloseX" type="button" style="display:block;" aria-label="Cerrar traductor">✕</button>
+    </div>
+    <div class="translate-controls-row">
+      <label class="settings-label" for="translateLangSelect">Idioma de destino:</label>
+      <div class="translate-select-group">
+        <select class="settings-select" id="translateLangSelect" aria-label="Idioma de destino">
+          <option value="en">Inglés</option>
+          <option value="fr">Francés</option>
+          <option value="pt">Portugués</option>
+          <option value="de">Alemán</option>
+          <option value="it">Italiano</option>
+          <option value="ca">Catalán</option>
+          <option value="zh">Chino</option>
+          <option value="ja">Japonés</option>
+          <option value="ru">Ruso</option>
+          <option value="ar">Árabe</option>
+          <option value="es">Español</option>
+        </select>
+        <button class="btn btn-primary" id="translateRunBtn" type="button">🌐 Traducir ahora</button>
+      </div>
+    </div>
+    <div class="translate-status" id="translateStatus"></div>
+    <div class="ai-result-body translate-result-body is-placeholder" id="translateResultBody">Selecciona el idioma de destino y pulsa «Traducir ahora».</div>
+    <div class="modal-actions ai-result-actions">
+      <button class="btn btn-ghost" id="translateCopyBtn" type="button" disabled>📋 Copiar</button>
+      <button class="btn btn-primary" id="translateAppendBtn" type="button" disabled>➕ Agregar al final (bilingüe)</button>
+      <button class="btn btn-save" id="translateReplaceBtn" type="button" disabled>🔄 Reemplazar texto</button>
+      <button class="btn btn-cancel" id="translateCloseBtn" type="button">Cerrar</button>
     </div>
   </div>
 </div>

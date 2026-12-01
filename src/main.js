@@ -30,6 +30,11 @@ initEvents();
     state.voicePitch = savedPitch;
     if(el.voicePitchSelect) el.voicePitchSelect.value = savedPitch;
   }
+  const savedTargetLang = await storageGet('targetLang');
+  if(savedTargetLang){
+    state.targetLang = savedTargetLang;
+    if(el.translateLangSelect) el.translateLangSelect.value = savedTargetLang;
+  }
 
   handleResize();
   setStatus('Cargando tu bitácora…');
@@ -44,10 +49,16 @@ initEvents();
   updateAIOnlineStatus();
   setStatus('');
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch((err) => {
-        console.warn('[SW] Error al registrar service worker:', err);
+    if (import.meta.env && import.meta.env.DEV) {
+      navigator.serviceWorker.getRegistrations().then((registrations) => {
+        registrations.forEach((reg) => reg.unregister());
+      }).catch(() => {});
+    } else {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('[SW] Error al registrar service worker:', err);
+        });
       });
-    });
+    }
   }
 })();

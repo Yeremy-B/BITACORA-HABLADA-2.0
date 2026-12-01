@@ -151,7 +151,13 @@ export async function executeAiAction(action){
 
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3000);
+    let timeoutMs = 18000;
+    if(action === 'suggest_title' || action === 'title_and_tags'){
+      timeoutMs = 4500;
+    } else if(action === 'summarize'){
+      timeoutMs = 35000;
+    }
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     const response = await fetch('/api/ai', {
       method: 'POST',

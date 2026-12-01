@@ -2829,3 +2829,63 @@ body.dark-mode .storage-shield-badge.protected {
   border-color: rgba(16,185,129,0.4);
 }
 
+/* ---------- BOTÓN Y MODAL DE TRADUCTOR ---------- */
+.btn-translate {
+  background: linear-gradient(135deg, rgba(47,107,99,0.1) 0%, rgba(58,110,165,0.12) 100%);
+  color: var(--text-dark);
+  border: 1.5px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-translate:hover:not(:disabled) {
+  border-color: var(--teal);
+  background: linear-gradient(135deg, rgba(47,107,99,0.18) 0%, rgba(58,110,165,0.2) 100%);
+}
+body.dark-mode .btn-translate {
+  background: linear-gradient(135deg, rgba(62,163,148,0.14) 0%, rgba(58,110,165,0.18) 100%);
+  color: var(--text-dark);
+  border-color: var(--border);
+}
+body.dark-mode .btn-translate:hover:not(:disabled) {
+  border-color: var(--teal-light);
+  background: linear-gradient(135deg, rgba(62,163,148,0.24) 0%, rgba(58,110,165,0.26) 100%);
+}
+.translate-modal-box {
+  max-width: 680px;
+  width: 100%;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+}
+.translate-controls-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.translate-select-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.translate-select-group .settings-select {
+  flex: 1;
+  min-width: 180px;
+}
+.translate-status {
+  min-height: 18px;
+  font-size: 12.5px;
+  color: var(--teal);
+  margin-bottom: 8px;
+}
+.translate-status.is-error {
+  color: var(--danger);
+}
+.translate-result-body.is-placeholder {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+

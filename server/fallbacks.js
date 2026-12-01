@@ -6,12 +6,30 @@
 export function fallbackFormatDictation(text) {
   let formatted = (text || '').trim();
   if (!formatted) return '';
-  // Separar en oraciones y capitalizar cada una
+
+  // Proteger URLs y correos electrónicos para no alterar sus puntos ni signos
+  const protectedTokens = [];
+  const urlOrEmailRegex = /\b(?:https?:\/\/[^\s,;"'()<>]+|www\.[^\s,;"'()<>]+|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|[a-zA-Z0-9-]+\.(?:com|org|net|edu|gov|io|dev|app|ai|cl|es|mx|ar|co|pe|br|uk|de|fr|it|pt|ca|us|info|biz|me|tv)(?:\/[^\s,;"'()<>]*)?)/gi;
+
+  formatted = formatted.replace(urlOrEmailRegex, (match) => {
+    const trailingMatch = match.match(/[.,;:!?]+$/);
+    const trailing = trailingMatch ? trailingMatch[0] : '';
+    const core = trailing ? match.slice(0, -trailing.length) : match;
+    const idx = protectedTokens.push(core) - 1;
+    return `__URLTOKEN${idx}__${trailing}`;
+  });
+
+  // Limpiar espacios sobrantes antes de puntuación y agregar espacio solo si sigue una letra
   formatted = formatted
+    .replace(/\s+([,;:?.!])/g, '$1')
+    .replace(/([,;:?.!])([\p{L}¡¿])/gu, '$1 $2')
     .replace(/([.!?]\s+|^)([a-záéíóúñ])/gu, (_, p1, p2) => p1 + p2.toUpperCase())
-    .replace(/\s*([,;:?.!])\s*/g, '$1 ')
     .replace(/\s+/g, ' ')
     .trim();
+
+  // Restaurar URLs y correos intactos
+  formatted = formatted.replace(/__URLTOKEN(\d+)__/g, (_, i) => protectedTokens[Number(i)]);
+
   if (formatted && !/[.!?]$/.test(formatted)) formatted += '.';
   return formatted;
 }

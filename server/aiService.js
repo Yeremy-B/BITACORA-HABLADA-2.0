@@ -1,4 +1,4 @@
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { applyFallback } from './fallbacks.js';
 
 export const NO_TASKS_SENTINEL = 'SIN_TAREAS';
@@ -119,8 +119,9 @@ export async function processNoteWithAI(action, text, { client, retryBaseDelay =
   let response = null;
   let lastError = null;
 
-  // Timeout por petición para evitar que una llamada colgada bloquee el servidor (2200ms máx)
-  const callWithTimeout = (promise, ms = client ? 8000 : 2200) => {
+  // Timeout por petición: 15000ms para acciones largas (translate/summarize) y 8000ms para el resto
+  const actionTimeoutMs = (action === 'translate' || action === 'summarize') ? 15000 : 8000;
+  const callWithTimeout = (promise, ms = actionTimeoutMs) => {
     let timer;
     const timeoutPromise = new Promise((_, reject) => {
       timer = setTimeout(() => reject(new Error(`Timeout de ${ms}ms superado en llamada a Gemini`)), ms);
@@ -129,17 +130,14 @@ export async function processNoteWithAI(action, text, { client, retryBaseDelay =
   };
 
   const configuredModel = process.env.GEMINI_MODEL;
-  // Si se inyecta un cliente de prueba, respetar su modelo único para preservar aserciones de prueba
+  const primaryModel = configuredModel || 'gemini-4-hydrogen';
   const candidateModels = client
-    ? [configuredModel || 'gemini-3.8-flash']
-    : [
-        configuredModel || 'gemini-flash-latest',
-        'gemini-3.8-flash'
-      ].filter((m, idx, arr) => m && arr.indexOf(m) === idx);
+    ? [primaryModel]
+    : [primaryModel, 'gemini-3.1-flash-lite'].filter((m, idx, arr) => m && arr.indexOf(m) === idx);
 
   modelLoop:
   for (const modelName of candidateModels) {
-    const maxAttempts = client ? 3 : 1;
+    const maxAttempts = client ? 3 : 2;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
         const generatePromise = ai.models.generateContent({
@@ -147,12 +145,12 @@ export async function processNoteWithAI(action, text, { client, retryBaseDelay =
           contents: prompt,
           config: {
             systemInstruction,
-            temperature: 0.3
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
           }
         });
 
         // Solo aplicamos timeout en llamadas reales sin cliente simulado
-        response = client ? await generatePromise : await callWithTimeout(generatePromise, 2200);
+        response = client ? await generatePromise : await callWithTimeout(generatePromise, actionTimeoutMs);
 
         if (response && response.text) {
           lastError = null;

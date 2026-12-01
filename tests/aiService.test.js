@@ -21,6 +21,16 @@ describe('Fallback Local de IA (server/fallbacks.js)', () => {
     assert.equal(fallbackFormatDictation(''), '');
   });
 
+  test('fallbackFormatDictation preserva horas, números y URLs sin romper la puntuación', () => {
+    const input = 'reunión a las 10:30,el presupuesto es 3.500 pesos y revisar www.duoc.cl';
+    const output = fallbackFormatDictation(input);
+    assert.equal(output, 'Reunión a las 10:30, el presupuesto es 3.500 pesos y revisar www.duoc.cl.');
+
+    assert.equal(fallbackFormatDictation('clase a las 10:30'), 'Clase a las 10:30.');
+    assert.equal(fallbackFormatDictation('cuesta 3.500 pesos'), 'Cuesta 3.500 pesos.');
+    assert.equal(fallbackFormatDictation('visitar www.duoc.cl'), 'Visitar www.duoc.cl.');
+  });
+
   test('fallbackSuggestTitle genera un título conciso basado en la primera línea', () => {
     const input = '# Plan de trabajo para el proyecto anual\nDetalle secundario aquí...';
     const title = fallbackSuggestTitle(input);

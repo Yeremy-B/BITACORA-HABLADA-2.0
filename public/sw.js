@@ -1,5 +1,5 @@
-// Bitácora Hablada Service Worker v2.3.1
-const CACHE_NAME = 'bitacora-hablada-v2.3.1';
+// Bitácora Hablada Service Worker v2.4.0
+const CACHE_NAME = 'bitacora-hablada-v2.4.0';
 
 // "index-wsuoET3l.js" -> "index.js"; devuelve null si no es un asset con hash de Vite
 function assetStem(pathname) {
@@ -78,6 +78,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (!url.protocol.startsWith('http')) return;
   if (url.pathname.startsWith('/api/')) return;
+  // Nunca cachear módulos de desarrollo de Vite para evitar scripts obsoletos
+  if (
+    url.pathname.startsWith('/src/') ||
+    url.pathname.startsWith('/@') ||
+    url.pathname.startsWith('/node_modules/')
+  ) {
+    return;
+  }
 
   const isNavigation = event.request.mode === 'navigate' || 
     (event.request.headers.get('accept') && event.request.headers.get('accept').includes('text/html'));
