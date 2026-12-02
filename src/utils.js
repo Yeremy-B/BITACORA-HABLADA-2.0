@@ -62,8 +62,8 @@ export function formatDate(ts){
   return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) + ' · ' + timeStr;
 }
 
+// Escapa también comillas para que sea seguro dentro de atributos HTML (aria-label, title, etc.)
+const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export function escapeHtml(s){
-  const d = document.createElement('div');
-  d.textContent = s;
-  return d.innerHTML;
+  return String(s ?? '').replace(/[&<>"']/g, ch => HTML_ESCAPES[ch]);
 }
