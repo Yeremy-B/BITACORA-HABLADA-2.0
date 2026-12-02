@@ -67,3 +67,29 @@ const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'
 export function escapeHtml(s){
   return String(s ?? '').replace(/[&<>"']/g, ch => HTML_ESCAPES[ch]);
 }
+
+// Convierte una fecha de un respaldo importado en un timestamp válido (ms) o usa `fallback`
+export function sanitizeTimestamp(value, fallback = Date.now()){
+  const ms = typeof value === 'number' ? value
+    : typeof value === 'string' && value.trim() ? (/^\d+$/.test(value.trim()) ? Number(value) : Date.parse(value))
+    : NaN;
+  // Rango razonable: desde el año 2000 hasta un día en el futuro
+  if(!Number.isFinite(ms) || ms < 946684800000 || ms > Date.now() + 86400000) return fallback;
+  return Math.round(ms);
+}
+
+// Deja solo etiquetas de texto, sin espacios sobrantes, sin repetir y con un máximo razonable
+export function sanitizeTags(tags){
+  if(!Array.isArray(tags)) return [];
+  const seen = new Set();
+  const out = [];
+  for(const t of tags){
+    if(typeof t !== 'string') continue;
+    const tag = t.trim().slice(0, 40);
+    if(!tag || seen.has(tag.toLowerCase())) continue;
+    seen.add(tag.toLowerCase());
+    out.push(tag);
+    if(out.length >= 10) break;
+  }
+  return out;
+}

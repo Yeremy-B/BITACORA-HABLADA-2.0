@@ -1,5 +1,5 @@
 import { state, notesCache } from './state.js';
-import { uid, colorForNewFolder } from './utils.js';
+import { uid, colorForNewFolder, sanitizeTimestamp, sanitizeTags } from './utils.js';
 import { loadNotes, persistNotes, persistFolders } from './storage.js';
 import { askConfirm, setStatus } from './ui.js';
 import { renderFolders } from './render-folders.js';
@@ -52,12 +52,12 @@ export async function importBackupFile(file){
     const color = colorForNewFolder(name, state.folders);
     const folder = { id: uid(), name, createdAt: Date.now(), color };
     state.folders.push(folder);
-    const notes = Array.isArray(fData.notes) ? fData.notes.map(n => ({
+    const notes = Array.isArray(fData.notes) ? fData.notes.filter(n => n && typeof n === 'object').map(n => ({
       id: uid(),
       title: String(n.title || '').trim(),
       text: String(n.text || ''),
-      createdAt: n.createdAt || Date.now(),
-      tags: Array.isArray(n.tags) ? n.tags : [],
+      createdAt: sanitizeTimestamp(n.createdAt),
+      tags: sanitizeTags(n.tags),
       pinned: !!n.pinned
     })).filter(n => n.text.trim() || n.title.trim()) : [];
     await persistNotes(folder.id, notes);
