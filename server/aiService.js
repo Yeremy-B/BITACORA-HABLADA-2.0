@@ -100,7 +100,7 @@ export async function processNoteWithAI(action, text, { client, retryBaseDelay =
   };
 
   const configuredModel = process.env.GEMINI_MODEL;
-  const primaryModel = configuredModel || 'gemini-4-hydrogen';
+  const primaryModel = configuredModel || 'gemini-3.8-flash';
   const candidateModels = client
     ? [primaryModel]
     : [primaryModel, 'gemini-3.1-flash-lite'].filter((m, idx, arr) => m && arr.indexOf(m) === idx);

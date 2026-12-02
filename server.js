@@ -48,6 +48,13 @@ app.post('/api/ai', aiRateLimiter, async (req, res) => {
 
 // Servir archivos estáticos del build (dist)
 const distPath = path.join(__dirname, 'dist');
+
+// Digital Asset Links para la APK (TWA). express.static ignora carpetas que empiezan con punto,
+// así que se sirve explícitamente; sin esto el fallback SPA devolvería index.html.
+app.get('/.well-known/assetlinks.json', (req, res) => {
+  res.type('application/json');
+  res.sendFile(path.join(distPath, '.well-known', 'assetlinks.json'), { dotfiles: 'allow' });
+});
 app.use(express.static(distPath));
 
 // Fallback SPA (compatible con Express 5 y path-to-regexp)

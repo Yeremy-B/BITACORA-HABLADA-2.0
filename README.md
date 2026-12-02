@@ -207,6 +207,32 @@ El servidor quedará disponible en `http://localhost:3000` con soporte completo 
 
 ---
 
+## 📱 App de Android (APK)
+
+La carpeta `android/` contiene una **Trusted Web Activity (TWA)**: una APK que abre la app publicada en `https://bitacora-hablada.ai.studio/` dentro de Chrome a pantalla completa. Así el dictado por voz, la lectura en voz alta, la IA y el modo sin conexión funcionan igual que en la web.
+
+**Requisitos:** JDK 17 o superior y el SDK de Android (plataforma 36 y build-tools), con `ANDROID_HOME` apuntando al SDK.
+
+1. Crea `android/keystore.properties` (no se sube a Git) con la ruta y contraseñas de tu llave de firma:
+   ```properties
+   storeFile=/ruta/a/bitacora-hablada.jks
+   storePassword=...
+   keyAlias=bitacora
+   keyPassword=...
+   ```
+2. Compila:
+   ```bash
+   cd android && ./gradlew assembleRelease
+   ```
+   La APK queda en `android/app/build/outputs/apk/release/app-release.apk`.
+
+- **Pantalla completa (sin barra de Chrome):** el servidor publica `/.well-known/assetlinks.json` (en `public/.well-known/`) con la huella SHA-256 de la llave de firma. Si cambias de llave, actualiza esa huella.
+- **Nueva versión:** sube `versionCode` y `versionName` en `android/app/build.gradle`. Las actualizaciones deben firmarse con **la misma llave**.
+- **Íconos:** `npm run icons:android` los regenera desde `public/icon.svg` y `public/icon-maskable.svg`.
+- **Otra dirección web:** cambia `twaHost` en `android/app/build.gradle` y publica `assetlinks.json` en ese dominio.
+
+---
+
 ## 🌐 Despliegue
 
 La aplicación está lista para desplegarse en:

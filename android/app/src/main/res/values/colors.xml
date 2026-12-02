@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mismos colores que public/manifest.json -->
+    <color name="colorPrimary">#2F6B63</color>
+    <color name="navigationColor">#2F6B63</color>
+    <color name="backgroundColor">#F8F5EE</color>
+</resources>
