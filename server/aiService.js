@@ -3,26 +3,6 @@ import { applyFallback } from './fallbacks.js';
 
 export const NO_TASKS_SENTINEL = 'SIN_TAREAS';
 
-const LANGUAGE_NAMES = {
-  en: 'inglés',
-  fr: 'francés',
-  pt: 'portugués',
-  de: 'alemán',
-  it: 'italiano',
-  ca: 'catalán',
-  zh: 'chino',
-  ja: 'japonés',
-  ru: 'ruso',
-  ar: 'árabe',
-  es: 'español'
-};
-
-function getLanguageName(codeOrName) {
-  if (!codeOrName) return 'inglés';
-  const lower = String(codeOrName).toLowerCase().trim();
-  return LANGUAGE_NAMES[lower] || lower;
-}
-
 let aiInstance = null;
 
 function getAIClient() {
@@ -43,7 +23,7 @@ function getAIClient() {
   return aiInstance;
 }
 
-export async function processNoteWithAI(action, text, { client, retryBaseDelay = 600, targetLang = 'en' } = {}) {
+export async function processNoteWithAI(action, text, { client, retryBaseDelay = 600 } = {}) {
   if (!text || !text.trim()) {
     throw new Error('El texto de la nota está vacío.');
   }
@@ -53,7 +33,7 @@ export async function processNoteWithAI(action, text, { client, retryBaseDelay =
     ai = client ?? getAIClient();
   } catch (err) {
     console.warn('[AI Service] API no disponible, aplicando fallback local:', err.message);
-    return applyFallback(action, text, targetLang);
+    return applyFallback(action, text);
   }
 
   let systemInstruction;
@@ -102,16 +82,6 @@ export async function processNoteWithAI(action, text, { client, retryBaseDelay =
       prompt = `Genera título y etiquetas para esta nota:\n\n${text}`;
       break;
 
-    case 'translate': {
-      const langName = getLanguageName(targetLang);
-      systemInstruction =
-        `Eres un traductor profesional, natural y preciso. Tu tarea es traducir el texto recibido al idioma: ${langName}. ` +
-        'Conserva fielmente el significado, el estilo, el tono y el formato original (párrafos, listas con viñetas, saltos de línea). ' +
-        'Responde ÚNICAMENTE con la traducción final, sin notas del traductor, sin explicaciones ni comillas adicionales.';
-      prompt = `Traduce el siguiente texto al ${langName}:\n\n${text}`;
-      break;
-    }
-
     default:
       throw new Error(`Acción desconocida: ${action}`);
   }
@@ -119,8 +89,8 @@ export async function processNoteWithAI(action, text, { client, retryBaseDelay =
   let response = null;
   let lastError = null;
 
-  // Timeout por petición: 15000ms para acciones largas (translate/summarize) y 8000ms para el resto
-  const actionTimeoutMs = (action === 'translate' || action === 'summarize') ? 15000 : 8000;
+  // Timeout por petición: 15000ms para resúmenes largos y 8000ms para el resto
+  const actionTimeoutMs = action === 'summarize' ? 15000 : 8000;
   const callWithTimeout = (promise, ms = actionTimeoutMs) => {
     let timer;
     const timeoutPromise = new Promise((_, reject) => {
@@ -195,7 +165,7 @@ export async function processNoteWithAI(action, text, { client, retryBaseDelay =
 
   // Fallback inteligente en caso de indisponibilidad de la nube
   if (!resultText) {
-    return applyFallback(action, text, targetLang);
+    return applyFallback(action, text);
   }
 
   if (action === 'extract_tasks' && /^[\s"'«»•\-*]*SIN_TAREAS[\s."'«»]*$/i.test(resultText)) {
@@ -223,19 +193,6 @@ export async function processNoteWithAI(action, text, { client, retryBaseDelay =
     } catch {
       return applyFallback('title_and_tags', text, resultText);
     }
-  }
-
-  if (action === 'translate') {
-    let cleanTranslation = resultText;
-    if ((cleanTranslation.startsWith('"') && cleanTranslation.endsWith('"')) ||
-        (cleanTranslation.startsWith('«') && cleanTranslation.endsWith('»')) ||
-        (cleanTranslation.startsWith('“') && cleanTranslation.endsWith('”'))) {
-      cleanTranslation = cleanTranslation.slice(1, -1).trim();
-    }
-    return {
-      action,
-      result: cleanTranslation
-    };
   }
 
   return {

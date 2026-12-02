@@ -13,8 +13,7 @@ export const state = {
   searchGlobal: false,
   autoSave: true,
   voiceGenderFilter: 'male',
-  voicePitch: 'male',
-  targetLang: 'en'
+  voicePitch: 'male'
 };
 
 export const notesCache = {}; // folderId -> notas (para la vista previa al pasar el mouse)
@@ -124,16 +123,5 @@ export const el = {
   editFolderNameInput: document.getElementById('editFolderNameInput'),
   folderColorPalette: document.getElementById('folderColorPalette'),
   editFolderCancelBtn: document.getElementById('editFolderCancelBtn'),
-  editFolderSaveBtn: document.getElementById('editFolderSaveBtn'),
-  translateBtn: document.getElementById('translateBtn'),
-  translateOverlay: document.getElementById('translateOverlay'),
-  translateCloseX: document.getElementById('translateCloseX'),
-  translateCloseBtn: document.getElementById('translateCloseBtn'),
-  translateLangSelect: document.getElementById('translateLangSelect'),
-  translateRunBtn: document.getElementById('translateRunBtn'),
-  translateStatus: document.getElementById('translateStatus'),
-  translateResultBody: document.getElementById('translateResultBody'),
-  translateCopyBtn: document.getElementById('translateCopyBtn'),
-  translateAppendBtn: document.getElementById('translateAppendBtn'),
-  translateReplaceBtn: document.getElementById('translateReplaceBtn')
+  editFolderSaveBtn: document.getElementById('editFolderSaveBtn')
 };

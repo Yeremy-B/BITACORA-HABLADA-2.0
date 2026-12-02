@@ -30,11 +30,6 @@ initEvents();
     state.voicePitch = savedPitch;
     if(el.voicePitchSelect) el.voicePitchSelect.value = savedPitch;
   }
-  const savedTargetLang = await storageGet('targetLang');
-  if(savedTargetLang){
-    state.targetLang = savedTargetLang;
-    if(el.translateLangSelect) el.translateLangSelect.value = savedTargetLang;
-  }
 
   handleResize();
   setStatus('Cargando tu bitácora…');

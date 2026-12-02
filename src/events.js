@@ -32,7 +32,6 @@ import { toggleTheme } from './theme.js';
 import { toggleTaskInEditor, handleTaskEnterKey } from './tasks.js';
 import { exportAsTxt, exportAsMarkdown, printNoteToPdf } from './export.js';
 import { openEditFolderModal, closeEditFolderModal, saveFolderEdit } from './folder-edit.js';
-import { initTranslator } from './translator.js';
 
 export function initEvents(){
   // Menú móvil (carpetas en panel deslizable)
@@ -206,9 +205,6 @@ export function initEvents(){
 
   window.addEventListener('online', updateAIOnlineStatus);
   window.addEventListener('offline', updateAIOnlineStatus);
-
-  // Traductor multilingüe
-  initTranslator();
 
   // Modo de visualización de notas (Previa vs Lista)
   if(el.viewModeDetailedBtn){
