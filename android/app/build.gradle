@@ -1,0 +1,58 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Dirección de la app web publicada que abre la APK
+def twaHost = 'bitacora-hablada.ai.studio'
+def launchUrl = "https://${twaHost}/"
+
+android {
+    namespace 'studio.ai.bitacora_hablada.twa'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'studio.ai.bitacora_hablada.twa'
+        minSdk 21
+        targetSdk 35
+        versionCode 1
+        versionName '2.0.0'
+
+        manifestPlaceholders = [hostName: twaHost, launchUrl: launchUrl]
+        resValue 'string', 'launchUrl', launchUrl
+        resValue 'string', 'asset_statements',
+            "[{\\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${twaHost}\\\"}}]"
+    }
+
+    // Firma de la versión final: se lee de android/keystore.properties (no se sube a Git)
+    def keystorePropsFile = rootProject.file('keystore.properties')
+    signingConfigs {
+        release {
+            if (keystorePropsFile.exists()) {
+                def props = new Properties()
+                keystorePropsFile.withInputStream { props.load(it) }
+                storeFile rootProject.file(props['storeFile'])
+                storePassword props['storePassword']
+                keyAlias props['keyAlias']
+                keyPassword props['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+}

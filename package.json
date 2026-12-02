@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "test": "node --test",
     "icons": "node scripts/generate-icons.mjs",
+    "icons:android": "node scripts/generate-android-icons.mjs",
     "preview": "vite preview --host 0.0.0.0 --port 3000"
   },
   "devDependencies": {
