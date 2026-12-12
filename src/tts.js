@@ -1,7 +1,9 @@
 import { state, el } from './state.js';
-import { escapeHtml } from './utils.js';
+import { escapeHtml, splitTextForSpeech } from './utils.js';
 import { storageGet, storageSet } from './storage.js';
 import { setStatus } from './ui.js';
+
+export { splitTextForSpeech };
 
 // ---------- TEXT TO SPEECH ----------
 export function isSpanishVoice(v){
@@ -233,21 +235,30 @@ export async function populateVoices(){
   }
 }
 
-let speechKeepAliveTimer = null;
-export function startSpeechKeepAlive(){
-  stopSpeechKeepAlive();
-  speechKeepAliveTimer = setInterval(() => {
-    if('speechSynthesis' in window && window.speechSynthesis.speaking && !window.speechSynthesis.paused){
-      window.speechSynthesis.pause();
-      window.speechSynthesis.resume();
-    }
-  }, 10000);
-}
-export function stopSpeechKeepAlive(){
-  if(speechKeepAliveTimer){
-    clearInterval(speechKeepAliveTimer);
-    speechKeepAliveTimer = null;
+let playbackSessionId = 0;
+let activeUtterance = null;
+let chunkStartTimer = null;
+let chunkWatchdogTimer = null;
+let activeReadingSpan = null;
+
+function clearPlaybackTimers(){
+  if(chunkStartTimer){
+    clearTimeout(chunkStartTimer);
+    chunkStartTimer = null;
   }
+  if(chunkWatchdogTimer){
+    clearInterval(chunkWatchdogTimer);
+    chunkWatchdogTimer = null;
+  }
+}
+
+export function startSpeechKeepAlive(){
+  // El texto ahora se reproduce en fragmentos cortos secuenciales;
+  // no se usa pause()/resume() porque corta la síntesis en Chrome móvil, Safari y voces remotas.
+}
+
+export function stopSpeechKeepAlive(){
+  clearPlaybackTimers();
 }
 
 export function buildReadingWords(text){
@@ -266,6 +277,32 @@ export function buildReadingWords(text){
   return matches.map(m => ({ start: m.index, end: m.index + m[0].length }));
 }
 
+function findLocalFallbackVoice(allVoices, currentVoice){
+  if(!allVoices || allVoices.length === 0) return null;
+  const locals = allVoices.filter(v => v && v.localService === true && v !== currentVoice);
+  if(locals.length === 0) return null;
+  return locals.find(isSpanishVoice) || locals.find(v => v.default) || locals[0];
+}
+
+function resetPlaybackUI(isPreview = false){
+  state.speaking = false;
+  if(el.waveform) el.waveform.classList.remove('speaking');
+  if(isPreview){
+    if(el.previewVoiceBtn){
+      el.previewVoiceBtn.textContent = '👂 Probar';
+      el.previewVoiceBtn.disabled = false;
+    }
+  } else {
+    if(el.stopBtn) el.stopBtn.disabled = true;
+    if(el.playBtn) el.playBtn.disabled = false;
+    if(el.readingOverlay) el.readingOverlay.classList.remove('open');
+    if(activeReadingSpan){
+      activeReadingSpan.classList.remove('active');
+      activeReadingSpan = null;
+    }
+  }
+}
+
 export function speak(text, isPreview = false){
   if(!('speechSynthesis' in window)){
     setStatus('Este navegador no admite lectura por voz.', true);
@@ -278,17 +315,24 @@ export function speak(text, isPreview = false){
     return;
   }
 
-  // En móviles y tablets, asegurar que el canal de síntesis esté activo
-  try {
-    window.speechSynthesis.cancel();
-    if(window.speechSynthesis.paused){
-      window.speechSynthesis.resume();
-    }
-  } catch(e){}
+  const synth = window.speechSynthesis;
+  const sessionId = ++playbackSessionId;
+  clearPlaybackTimers();
+  activeUtterance = null;
+
+  const wasActive = Boolean(synth.speaking || synth.pending);
+  if(wasActive || synth.paused){
+    try {
+      synth.cancel();
+      if(synth.paused){
+        synth.resume();
+      }
+    } catch(e){}
+  }
 
   const all = (state.allVoices && state.allVoices.length > 0)
     ? state.allVoices
-    : (window.speechSynthesis.getVoices() || []);
+    : (synth.getVoices() || []);
 
   const chosenName = el.voiceSelect ? el.voiceSelect.value : '';
   let voice = all.find(v => v.name === chosenName);
@@ -300,93 +344,226 @@ export function speak(text, isPreview = false){
     }
   }
 
-  const utter = new SpeechSynthesisUtterance(text);
-  if(voice){
-    utter.voice = voice;
-    utter.lang = voice.lang || 'es-ES';
-  } else {
-    utter.lang = (navigator.language && navigator.language.toLowerCase().startsWith('es')) ? navigator.language : 'es-ES';
-  }
-  utter.rate = 1.0;
-
   // Modulación de tono según la configuración (grave/masculino, profundo, normal o agudo)
   const pitchMode = state.voicePitch || (el.voicePitchSelect ? el.voicePitchSelect.value : 'male');
+  let pitch = 1.0;
   if(pitchMode === 'deep'){
-    utter.pitch = 0.72; // Timbre muy grave
+    pitch = 0.72; // Timbre muy grave
   } else if(pitchMode === 'male'){
-    utter.pitch = 0.84; // Timbre masculino natural cálido
+    pitch = 0.84; // Timbre masculino natural cálido
   } else if(pitchMode === 'high'){
-    utter.pitch = 1.25; // Timbre agudo
-  } else {
-    utter.pitch = 1.0;  // Tono original de la voz
+    pitch = 1.25; // Timbre agudo
   }
+
+  const chunks = isPreview ? [{ text, offset: 0 }] : splitTextForSpeech(text, 180);
+  if(chunks.length === 0) return;
 
   let words = [];
   let spans = [];
-  let activeSpan = null;
 
-  if(!isPreview){
+  state.speaking = true;
+  if(el.waveform) el.waveform.classList.add('speaking');
+
+  if(isPreview){
+    if(el.previewVoiceBtn){
+      el.previewVoiceBtn.textContent = '🔊 Probando…';
+      el.previewVoiceBtn.disabled = true;
+    }
+  } else {
     words = buildReadingWords(text);
     spans = el.readingText.querySelectorAll('.rword');
-
-    utter.onboundary = (event) => {
-      if(event.name && event.name !== 'word') return;
-      let idx = words.findIndex(w => event.charIndex >= w.start && event.charIndex < w.end);
-      if(idx === -1){
-        idx = words.findIndex(w => w.start >= event.charIndex);
-      }
-      if(idx === -1) return;
-      if(activeSpan) activeSpan.classList.remove('active');
-      activeSpan = spans[idx];
-      if(activeSpan){
-        activeSpan.classList.add('active');
-        activeSpan.scrollIntoView({ block:'center', behavior:'smooth' });
-      }
-    };
+    activeReadingSpan = null;
+    if(el.stopBtn) el.stopBtn.disabled = false;
+    if(el.playBtn) el.playBtn.disabled = true;
+    if(el.readingOverlay) el.readingOverlay.classList.add('open');
   }
 
-  utter.onstart = () => {
-    state.speaking = true;
-    startSpeechKeepAlive();
-    el.waveform.classList.add('speaking');
-    if(isPreview){
-      if(el.previewVoiceBtn){
-        el.previewVoiceBtn.textContent = '🔊 Probando…';
-        el.previewVoiceBtn.disabled = true;
-      }
-    } else {
-      el.stopBtn.disabled = false;
-      el.playBtn.disabled = true;
-      el.readingOverlay.classList.add('open');
+  const highlightCharIndex = (charIndex) => {
+    if(isPreview || words.length === 0) return;
+    let idx = words.findIndex(w => charIndex >= w.start && charIndex < w.end);
+    if(idx === -1){
+      idx = words.findIndex(w => w.start >= charIndex);
+    }
+    if(idx === -1) return;
+    if(activeReadingSpan) activeReadingSpan.classList.remove('active');
+    activeReadingSpan = spans[idx] || null;
+    if(activeReadingSpan){
+      activeReadingSpan.classList.add('active');
+      activeReadingSpan.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
   };
-  utter.onend = utter.onerror = () => {
-    stopSpeechKeepAlive();
-    state.speaking = false;
-    el.waveform.classList.remove('speaking');
-    if(isPreview){
-      if(el.previewVoiceBtn){
-        el.previewVoiceBtn.textContent = '👂 Probar';
-        el.previewVoiceBtn.disabled = false;
-      }
-    } else {
-      el.stopBtn.disabled = true;
-      el.playBtn.disabled = false;
-      el.readingOverlay.classList.remove('open');
-      if(activeSpan) activeSpan.classList.remove('active');
+
+  const finishSession = (errorMessage = '') => {
+    if(sessionId !== playbackSessionId) return;
+    clearPlaybackTimers();
+    activeUtterance = null;
+    resetPlaybackUI(isPreview);
+    if(errorMessage){
+      setStatus(errorMessage, true);
     }
   };
-  window.speechSynthesis.speak(utter);
+
+  const speakChunk = (index, activeVoice, retriedCurrent = false, consecutiveErrors = 0) => {
+    if(sessionId !== playbackSessionId) return;
+    if(index >= chunks.length){
+      finishSession();
+      return;
+    }
+
+    clearPlaybackTimers();
+    const chunk = chunks[index];
+    const utter = new SpeechSynthesisUtterance(chunk.text);
+    activeUtterance = utter; // Referencia fuerte para evitar recolección de basura en medio del audio
+
+    if(activeVoice){
+      utter.voice = activeVoice;
+      utter.lang = activeVoice.lang || 'es-ES';
+    } else {
+      utter.lang = (navigator.language && navigator.language.toLowerCase().startsWith('es')) ? navigator.language : 'es-ES';
+    }
+    utter.rate = 1.0;
+    utter.pitch = pitch;
+
+    let settled = false;
+    let started = false;
+    const queuedAt = Date.now();
+    let lastActivityAt = queuedAt;
+    let idlePollCount = 0;
+
+    const advance = () => {
+      if(settled || sessionId !== playbackSessionId) return;
+      settled = true;
+      clearPlaybackTimers();
+      activeUtterance = null;
+      speakChunk(index + 1, activeVoice, false, 0);
+    };
+
+    const recoverOrAdvance = (errCode = '') => {
+      if(settled || sessionId !== playbackSessionId) return;
+      settled = true;
+      clearPlaybackTimers();
+      activeUtterance = null;
+
+      // Si falló una voz remota/en línea, cambiar a voz local del dispositivo sin cortar la nota
+      if(!retriedCurrent && activeVoice && activeVoice.localService === false){
+        const localVoice = findLocalFallbackVoice(all, activeVoice);
+        if(localVoice){
+          try { synth.cancel(); } catch(e){}
+          chunkStartTimer = setTimeout(() => {
+            speakChunk(index, localVoice, true, consecutiveErrors);
+          }, 80);
+          return;
+        }
+      }
+
+      if(!retriedCurrent && (errCode === 'synthesis-failed' || errCode === 'network' || errCode === 'stalled')){
+        try { synth.cancel(); } catch(e){}
+        chunkStartTimer = setTimeout(() => {
+          speakChunk(index, activeVoice, true, consecutiveErrors + 1);
+        }, 120);
+        return;
+      }
+
+      if(consecutiveErrors < 1 && index + 1 < chunks.length){
+        chunkStartTimer = setTimeout(() => {
+          speakChunk(index + 1, activeVoice, false, consecutiveErrors + 1);
+        }, 80);
+        return;
+      }
+
+      finishSession('La lectura por voz se interrumpió. Intenta nuevamente o cambia de voz en Configuración.');
+    };
+
+    utter.onstart = () => {
+      if(settled || sessionId !== playbackSessionId || activeUtterance !== utter) return;
+      started = true;
+      lastActivityAt = Date.now();
+      idlePollCount = 0;
+      highlightCharIndex(chunk.offset);
+    };
+
+    utter.onboundary = (event) => {
+      if(settled || sessionId !== playbackSessionId || activeUtterance !== utter) return;
+      lastActivityAt = Date.now();
+      if(event.name && event.name !== 'word') return;
+      highlightCharIndex(chunk.offset + event.charIndex);
+    };
+
+    utter.onend = () => {
+      if(activeUtterance !== utter) return;
+      advance();
+    };
+
+    utter.onerror = (event) => {
+      if(settled || sessionId !== playbackSessionId || activeUtterance !== utter) return;
+      const errCode = event && event.error ? event.error : '';
+      if(errCode === 'canceled' || errCode === 'interrupted'){
+        finishSession();
+        return;
+      }
+      recoverOrAdvance(errCode);
+    };
+
+    // Vigilante no destructivo: detecta si el motor terminó sin emitir onend o quedó colgado
+    const maxChunkSilenceMs = Math.max(16000, Math.ceil((chunk.text.length / 5) * 1000) + 8000);
+    chunkWatchdogTimer = setInterval(() => {
+      if(settled || sessionId !== playbackSessionId){
+        clearPlaybackTimers();
+        return;
+      }
+      const now = Date.now();
+
+      if(started && !synth.speaking && !synth.pending){
+        idlePollCount++;
+        if(idlePollCount >= 2){
+          advance();
+        }
+        return;
+      }
+      idlePollCount = 0;
+
+      if(!started && (now - queuedAt) > 4500 && !synth.speaking && !synth.pending){
+        recoverOrAdvance('stalled');
+        return;
+      }
+
+      if(started && !synth.paused && (now - lastActivityAt) > maxChunkSilenceMs){
+        recoverOrAdvance('stalled');
+      }
+    }, 1200);
+
+    synth.speak(utter);
+  };
+
+  // Si ya había audio activo, esperar 60ms tras cancel() para evitar que Chromium descarte el primer fragmento.
+  // Si estaba en reposo, iniciar sincrónicamente dentro del gesto del usuario (requerido por iOS Safari).
+  if(wasActive){
+    chunkStartTimer = setTimeout(() => speakChunk(0, voice), 60);
+  } else {
+    speakChunk(0, voice);
+  }
 }
 
 export function stopSpeaking(){
-  stopSpeechKeepAlive();
+  playbackSessionId++;
+  clearPlaybackTimers();
+  activeUtterance = null;
   if('speechSynthesis' in window){
-    window.speechSynthesis.cancel();
+    try {
+      window.speechSynthesis.cancel();
+    } catch(e){}
   }
   state.speaking = false;
-  el.waveform.classList.remove('speaking');
-  el.stopBtn.disabled = true;
-  el.playBtn.disabled = false;
-  el.readingOverlay.classList.remove('open');
+  if(el.waveform) el.waveform.classList.remove('speaking');
+  if(el.stopBtn) el.stopBtn.disabled = true;
+  if(el.playBtn) el.playBtn.disabled = false;
+  if(el.previewVoiceBtn){
+    el.previewVoiceBtn.textContent = '👂 Probar';
+    el.previewVoiceBtn.disabled = false;
+  }
+  if(el.readingOverlay) el.readingOverlay.classList.remove('open');
+  if(activeReadingSpan){
+    activeReadingSpan.classList.remove('active');
+    activeReadingSpan = null;
+  }
 }
