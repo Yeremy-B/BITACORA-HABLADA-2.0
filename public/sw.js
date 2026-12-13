@@ -1,5 +1,5 @@
-// Bitácora Hablada Service Worker v2.4.0
-const CACHE_NAME = 'bitacora-hablada-v2.4.0';
+// Bitácora Hablada Service Worker v2.5.0
+const CACHE_NAME = 'bitacora-hablada-v2.5.0';
 
 // "index-wsuoET3l.js" -> "index.js"; devuelve null si no es un asset con hash de Vite
 function assetStem(pathname) {
@@ -104,7 +104,12 @@ self.addEventListener('fetch', (event) => {
           const cached = await caches.match(event.request);
           if (cached) return cached;
           const base = self.registration.scope;
-          return caches.match(new URL('index.html', base).href) || caches.match(base);
+          return (await caches.match(new URL('index.html', base).href))
+            || (await caches.match(base))
+            || new Response('Sin conexión', {
+              status: 503,
+              headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+            });
         })
     );
     return;
@@ -126,7 +131,7 @@ self.addEventListener('fetch', (event) => {
           return networkResponse;
         })
         .catch(() => {
-          // Si no hay red y no está en caché, simplemente se silencia
+          return cachedResponse || new Response('', { status: 504, statusText: 'Gateway Timeout' });
         });
 
       return cachedResponse || fetchPromise;

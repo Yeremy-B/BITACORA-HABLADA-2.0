@@ -43,17 +43,21 @@ initEvents();
   await loadTrash();
   updateAIOnlineStatus();
   setStatus('');
+  function registerSW() {
+    navigator.serviceWorker.register('./sw.js').catch((err) => {
+      console.warn('[SW] Error al registrar service worker:', err);
+    });
+  }
+
   if ('serviceWorker' in navigator) {
     if (import.meta.env && import.meta.env.DEV) {
       navigator.serviceWorker.getRegistrations().then((registrations) => {
         registrations.forEach((reg) => reg.unregister());
       }).catch(() => {});
+    } else if (document.readyState === 'complete') {
+      registerSW();
     } else {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch((err) => {
-          console.warn('[SW] Error al registrar service worker:', err);
-        });
-      });
+      window.addEventListener('load', registerSW);
     }
   }
 })();
