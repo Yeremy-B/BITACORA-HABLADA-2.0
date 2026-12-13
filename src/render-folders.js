@@ -1,5 +1,5 @@
 import { state, el, notesCache } from './state.js';
-import { formatDate, escapeHtml } from './utils.js';
+import { formatDate, escapeHtml, sanitizeHexColor } from './utils.js';
 import { loadNotes } from './storage.js';
 import { selectFolder, deleteFolder, loadNoteIntoEditor } from './notes.js';
 import { openEditFolderModal } from './folder-edit.js';
@@ -30,11 +30,13 @@ export function renderFolders(){
     const isActive = f.id === state.activeFolderId;
     const li = document.createElement('li');
     li.className = 'folder-item' + (isActive ? ' active' : '');
+    const safeColor = sanitizeHexColor(f.color);
+    const safeId = escapeHtml(f.id);
     li.innerHTML = `
-      <span class="folder-name">${f.color ? `<span class="folder-dot" style="background:${f.color}"></span>` : '📁'} ${escapeHtml(f.name)}</span>
+      <span class="folder-name">${safeColor ? `<span class="folder-dot" style="background:${safeColor}"></span>` : '📁'} ${escapeHtml(f.name)}</span>
       <div class="folder-item-actions">
-        <button class="folder-action-btn folder-edit" type="button" title="Renombrar y cambiar color" aria-label="Editar carpeta ${escapeHtml(f.name)}" data-id="${f.id}">✏️</button>
-        <button class="folder-action-btn folder-del" type="button" title="Eliminar carpeta" aria-label="Eliminar carpeta ${escapeHtml(f.name)}" data-id="${f.id}">✕</button>
+        <button class="folder-action-btn folder-edit" type="button" title="Renombrar y cambiar color" aria-label="Editar carpeta ${escapeHtml(f.name)}" data-id="${safeId}">✏️</button>
+        <button class="folder-action-btn folder-del" type="button" title="Eliminar carpeta" aria-label="Eliminar carpeta ${escapeHtml(f.name)}" data-id="${safeId}">✕</button>
       </div>
     `;
     li.addEventListener('click', (e) => {
@@ -94,7 +96,7 @@ export function buildFolderPreviewHtml(folder, notes){
   const rest = notes.filter(n => !n.pinned).sort((a,b) => b.createdAt - a.createdAt);
   const sorted = [...pinned, ...rest];
   const items = sorted.map(n => `
-    <div class="folder-preview-item" data-note-id="${n.id}">
+    <div class="folder-preview-item" data-note-id="${escapeHtml(n.id)}">
       <span class="folder-preview-date">${n.pinned ? '📌 ' : ''}${formatDate(n.createdAt)}</span>
       <span class="folder-preview-snippet">${escapeHtml(n.text)}</span>
     </div>

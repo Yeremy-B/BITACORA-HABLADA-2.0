@@ -1,5 +1,5 @@
 import { state, el, notesCache } from './state.js';
-import { uid, formatDate, escapeHtml, colorForNewFolder } from './utils.js';
+import { uid, formatDate, escapeHtml, sanitizeHexColor, colorForNewFolder } from './utils.js';
 import { loadNotes, persistNotes, persistFolders, storageDelete, storageGet, storageSet, updateStorageUsageUI } from './storage.js';
 import { askConfirm, setStatus, closeSidebar, setMobileTab, shareToWhatsApp } from './ui.js';
 import { sendNoteToTrash } from './trash.js';
@@ -111,11 +111,14 @@ export function openMoveMenu(anchorEl, noteId, sourceFolderId){
   if(others.length === 0){
     el.moveMenu.innerHTML = label + `<div class="move-menu-empty">No hay otra carpeta disponible.</div>`;
   } else {
-    el.moveMenu.innerHTML = label + others.map(f => `
-      <div class="move-menu-item" data-folder-id="${f.id}">
-        ${f.color ? `<span class="folder-dot" style="background:${f.color}"></span>` : '📁'} ${escapeHtml(f.name)}
+    el.moveMenu.innerHTML = label + others.map(f => {
+      const safeColor = sanitizeHexColor(f.color);
+      return `
+      <div class="move-menu-item" data-folder-id="${escapeHtml(f.id)}">
+        ${safeColor ? `<span class="folder-dot" style="background:${safeColor}"></span>` : '📁'} ${escapeHtml(f.name)}
       </div>
-    `).join('');
+    `;
+    }).join('');
     el.moveMenu.querySelectorAll('.move-menu-item').forEach(item => {
       item.addEventListener('click', () => {
         moveNoteToFolder(noteId, sourceFolderId, item.getAttribute('data-folder-id'));

@@ -1,4 +1,5 @@
 import { state, el } from './state.js';
+import { sanitizeHexColor } from './utils.js';
 import { persistFolders } from './storage.js';
 import { setStatus } from './ui.js';
 import { renderFolders } from './render-folders.js';
@@ -24,7 +25,7 @@ export function openEditFolderModal(folderId) {
   if (!folder) return;
 
   editingFolderId = folderId;
-  selectedFolderColor = folder.color || FOLDER_PALETTE[0].color;
+  selectedFolderColor = sanitizeHexColor(folder.color) || FOLDER_PALETTE[0].color;
 
   if (el.editFolderModalTitle) {
     el.editFolderModalTitle.textContent = `📁 Editar "${folder.name}"`;

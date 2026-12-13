@@ -11,8 +11,21 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const port = process.env.PORT || 3000;
 
+app.disable('x-powered-by');
+
 // Número de proxies de confianza delante del servidor (Cloud Run = 1). Usa 0 si se expone directo.
 app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1));
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'microphone=(self)');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data:"
+  );
+  next();
+});
 
 app.use(express.json({ limit: '2mb' }));
 
